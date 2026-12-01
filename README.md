@@ -1,6 +1,6 @@
 # Portfolio Optimizer
 
-Mean-variance portfolio optimisation (Markowitz, 1952) for a set of ETFs or stocks: the minimum-variance portfolio, the maximum-Sharpe portfolio and the efficient frontier, with long-only weights and an optional cap per asset.
+Mean-variance portfolio optimisation (Markowitz, 1952) for a set of ETFs or stocks: the minimum-variance portfolio, the maximum-Sharpe portfolio and the efficient frontier, with long-only weights and an optional cap per asset. A Monte Carlo cloud of random portfolios and the Capital Market Line are drawn alongside, and an interactive Streamlit dashboard puts it all on one page.
 
 It also answers the question that usually gets skipped: **do the optimised weights still look good on data they were not estimated on?** With `--holdout-start`, weights are estimated on the earlier period and then held fixed through the later one, next to an equal-weight portfolio.   
 
@@ -13,7 +13,9 @@ It also answers the question that usually gets skipped: **do the optimised weigh
 | Portfolios | Minimum variance, maximum Sharpe, any target return; equal weight as the benchmark |
 | Constraints | Weights sum to one, no short positions, optional cap per asset (`--max-weight`) |
 | Solver | SciPy SLSQP |
-| Output | Weights, in-sample statistics, optional out-of-sample statistics, efficient-frontier chart |
+| Monte Carlo | Random long-only portfolios drawn uniformly over the weight simplex (Dirichlet), respecting the cap (`--simulations`) |
+| Capital Market Line | `rf + Sharpe × volatility`, from the risk-free rate through the maximum-Sharpe (tangency) portfolio |
+| Output | Weights, in-sample statistics, optional out-of-sample statistics, frontier chart, interactive dashboard |
 
 ## Quick start
 
@@ -22,7 +24,28 @@ pip install -r requirements.txt
 python main.py                                         # SPY EFA EEM AGG GLD VNQ since 2010
 python main.py --max-weight 0.4 --chart outputs/frontier.png
 python main.py --holdout-start 2021-01-01              # estimate before 2021, test after
+python main.py --simulations 20000 --chart outputs/frontier.png   # bigger Monte Carlo cloud
 ```
+
+## Dashboard
+
+```bash
+streamlit run app.py
+```
+
+The sidebar sets the tickers (or a CSV upload), start date, risk-free rate, weight cap, shrinkage, number of Monte Carlo portfolios and an optional hold-out date. The page shows:
+
+- the efficient frontier over a cloud of random portfolios coloured by Sharpe ratio, with the Capital Market Line, the single assets and the three portfolios marked
+- headline metrics, including the best random Sharpe ratio next to the optimiser's, which it should never beat
+- the weights of each portfolio as a chart and a table, and their estimated statistics
+- the correlation matrix and the growth of $1 for each portfolio
+- estimated versus realised statistics when a hold-out date is set
+
+## Monte Carlo and the Capital Market Line
+
+The random portfolios show the whole long-only opportunity set: every one of them sits on or inside the frontier, and the best of them comes close to, but never beats, the maximum-Sharpe portfolio. That makes the cloud a visual check on the optimiser.
+
+The Capital Market Line joins the risk-free rate to the maximum-Sharpe (tangency) portfolio. Points on it mix the tangency portfolio with cash; points beyond it assume borrowing at the risk-free rate. Its slope is the maximum Sharpe ratio, so it lies on or above every attainable portfolio.
 
 ## Why shrinkage and a weight cap
 
@@ -57,18 +80,22 @@ Both optimised portfolios beat equal weight out of sample, but only by taking le
 pytest -q
 ```
 
-The tests check the minimum-variance weights against the closed-form two-asset solution, that weights are long-only, sum to one and respect the cap, that the maximum-Sharpe portfolio beats every point on the frontier, and that the frontier's risk rises with its return.
+The tests check the minimum-variance weights against the closed-form two-asset solution, that weights are long-only, sum to one and respect the cap, that the maximum-Sharpe portfolio beats every point on the frontier, and that the frontier's risk rises with its return. `tests/test_simulate.py` checks that random weights are long-only, sum to one and respect the cap, that no random portfolio beats the optimiser or undercuts the minimum variance, and that the Capital Market Line passes through the risk-free rate and the tangency portfolio and lies above every random portfolio.
 
 An interactive three-asset version runs in the browser at [cesarglez.com](https://cesarglez.com/#optimizer).
 
 ## Project structure
 
 ```
-├── main.py
+├── main.py            # command line: weights, statistics, chart
+├── app.py             # Streamlit dashboard
 ├── src/
 │   ├── data.py        # prices (yfinance or CSV), annualised mean and shrunk covariance
-│   └── optimize.py    # min variance, max Sharpe, target return, frontier
-└── tests/test_optimize.py
+│   ├── optimize.py    # min variance, max Sharpe, target return, frontier
+│   └── simulate.py    # Monte Carlo portfolios, Capital Market Line
+└── tests/
+    ├── test_optimize.py
+    └── test_simulate.py
 ```
 
 ## Disclaimer
