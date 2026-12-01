@@ -72,7 +72,7 @@ Six ETFs (SPY, EFA, EEM, AGG, GLD, VNQ), a 40% cap per asset and Ledoit-Wolf shr
 
 Both optimised portfolios beat equal weight out of sample, but only by taking less risk: their returns were about the same. For the two optimised portfolios, the estimated Sharpe ratios overstated what happened by about 0.2, which is estimation error showing up in practice. The 40% cap binds on bonds in both portfolios and on US equities in the max-Sharpe one, so it is doing real work. This is one five-year test period, and it includes 2022, when bonds and equities fell together.
 
-![Efficient frontier](docs/frontier.png)
+![Efficient frontier, Monte Carlo portfolios and Capital Market Line](frontier.png)
 
 ## Tests
 
