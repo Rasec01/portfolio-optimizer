@@ -5,6 +5,7 @@ Mean-variance portfolio optimiser.
     python main.py --tickers SPY EFA EEM AGG GLD --max-weight 0.4 --chart outputs/frontier.png
     python main.py --holdout-start 2021-01-01     # estimate before, evaluate after
     python main.py --csv data/prices.csv          # Date + one column per asset
+    streamlit run app.py                          # interactive dashboard
 """
 import argparse
 from pathlib import Path
@@ -14,6 +15,7 @@ import pandas as pd
 
 from src.data import TRADING_DAYS, estimate, load_prices
 from src.optimize import efficient_frontier, max_sharpe, min_variance, stats
+from src.simulate import capital_market_line, monte_carlo
 
 
 def parse_args():
@@ -26,6 +28,9 @@ def parse_args():
     p.add_argument("--no-shrink", action="store_true", help="use the sample covariance")
     p.add_argument("--holdout-start", default=None, help="estimate before this date, evaluate from it")
     p.add_argument("--chart", default=None, help="save the efficient frontier to this file")
+    p.add_argument("--simulations", type=int, default=5000,
+                   help="random portfolios for the Monte Carlo cloud (0 to skip)")
+    p.add_argument("--seed", type=int, default=42)
     return p.parse_args()
 
 
@@ -59,19 +64,35 @@ def main():
         print(f"\nOut of sample, {hold.index[0].date()} to {hold.index[-1].date()} (weights fixed):")
         print(pd.DataFrame({k: realised(hold, w, a.rf) for k, w in ports.items()}).round(4).to_string())
 
+    sims = None
+    if a.simulations > 0:
+        sims = monte_carlo(mu, cov, a.simulations, a.rf, a.max_weight, a.seed)
+        best = sims["sharpe"].max()
+        print(f"\nMonte Carlo: {len(sims)} random portfolios, best Sharpe {best:.4f} "
+              f"(optimiser: {stats(ports['Max Sharpe'], mu, cov, a.rf)['sharpe']:.4f})")
+
     if a.chart:
         import matplotlib.pyplot as plt
 
         fr = efficient_frontier(mu, cov, max_weight=a.max_weight)
-        fig, ax = plt.subplots(figsize=(8, 5))
-        ax.plot(fr["volatility"], fr["return"], label="Efficient frontier")
+        fig, ax = plt.subplots(figsize=(9, 6))
+        if sims is not None:
+            sc = ax.scatter(sims["volatility"], sims["return"], c=sims["sharpe"], cmap="viridis",
+                            s=3, alpha=0.5, label="Random portfolios")
+            fig.colorbar(sc, ax=ax, label="Sharpe ratio")
+        ax.plot(fr["volatility"], fr["return"], color="black", lw=2, label="Efficient frontier")
+        tan = stats(ports["Max Sharpe"], mu, cov, a.rf)
+        max_vol = float(np.sqrt(np.diag(cov)).max()) * 1.05
+        cml = capital_market_line(a.rf, tan["return"], tan["volatility"], max_vol)
+        ax.plot(cml["volatility"], cml["return"], "--", color="tab:red", label="Capital Market Line")
         for k, w in ports.items():
             s = stats(w, mu, cov, a.rf)
-            ax.scatter(s["volatility"], s["return"], zorder=3, label=k)
+            ax.scatter(s["volatility"], s["return"], marker="*", s=200, zorder=3, label=k)
         vols = np.sqrt(np.diag(cov))
         ax.scatter(vols, mu, marker="x", color="grey", label="Single assets")
         for t, x, y in zip(mu.index, vols, mu):
             ax.annotate(t, (x, y), fontsize=8, xytext=(3, 3), textcoords="offset points")
+        ax.set_xlim(left=0)
         ax.set_xlabel("Annual volatility")
         ax.set_ylabel("Annual expected return")
         ax.legend()
