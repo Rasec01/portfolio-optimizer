@@ -1,0 +1,67 @@
+# A second fictional client, in euros, to show the workflow is not tied to one currency.
+client:
+  name: Javier Fernández (fictional)
+  age: 38
+  retirement_age: 65
+  plan_to_age: 92
+  base_currency: EUR
+  income_stability: medium
+
+risk_questionnaire:
+  investment_experience: 4
+  reaction_to_a_20pct_fall: 4
+  return_versus_safety: 4
+  financial_knowledge: 4
+  behaviour_in_2020_crash: 3
+max_tolerable_one_year_loss: 0.25
+
+accounts:
+  - {id: broker,  type: taxable,      value: 180000, cost_basis: 150000}
+  - {id: pension, type: tax_deferred, value: 60000, access_age: 65}
+  - {id: isa,     type: tax_free,     value: 0}
+
+holdings:
+  EUR_BOND: 30000
+  DEV_EQ: 90000
+  USD_EQ: 80000
+  USD_CASH: 40000
+
+cash_flows:
+  - {label: Savings,                 type: contribution, amount: 14000, real: true, start_age: 38, end_age: 64, account: broker}
+  - {label: Pension plan,            type: contribution, amount: 1500,  real: true, start_age: 38, end_age: 64, account: pension}
+  - {label: State pension,           type: income,       amount: 18000, real: true, start_age: 67, end_age: 92}
+  - {label: Flat deposit,            type: goal,         amount: 60000, real: true, start_age: 41, end_age: 41}
+  - {label: Children's studies in Mexico, type: goal,    amount: 250000, real: true, start_age: 55, end_age: 58, currency: MXN}
+
+liabilities: []
+
+retirement_spending:
+  essential: 22000
+  discretionary: 12000
+legacy_target: 0
+
+liquidity:
+  emergency_months: 6
+
+taxes:                           # illustrative, not tax advice
+  income_tax_rate: 0.25
+  capital_gains_rate: 0.21
+  income_return_tax_rate: 0.21
+  realisation_rate: 0.10
+  withdrawal_order: [taxable, tax_free, tax_deferred]
+
+constraints:
+  exclude: []
+  max_asset_weight: 0.40
+  min_base_currency_exposure: 0.50
+  hedge: {USD_BOND: 1.0}
+  max_currency_exposure: {MXN: 0.10}
+  legal_regulatory: Spanish tax resident. Pension plan locked until retirement.
+
+withdrawal_strategy: guardrails
+
+rebalancing:
+  band_abs: 0.05
+  band_rel: 0.25
+  method: to_band
+  review: semi-annual

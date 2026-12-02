@@ -1,0 +1,52 @@
+# Illustrative long-term capital-market assumptions (10+ year horizon).
+# They are round, plausible numbers for demonstrating the workflow, not forecasts.
+# Replace them with your house view or a published CMA set before using the output.
+as_of: 2026-12-01
+note: Illustrative assumptions for demonstration only; not a forecast or investment advice.
+
+# exp_return: expected compound (geometric) annual return in the asset's own currency
+# vol: annual volatility of log returns in local currency
+# yield: income return (dividends/coupons), taxed annually in a taxable account
+# liquid: can be sold within days at little cost (counts towards the liquidity reserve)
+# market_weight: weight in a global market portfolio, the Black-Litterman prior
+# cost_bps: round-trip trading cost in basis points
+assets:
+  - {id: MXN_CASH, name: Mexican T-bills (Cetes),       asset_class: cash,         currency: MXN, exp_return: 0.068, vol: 0.010, yield: 0.068, liquid: true,  market_weight: 0.000, cost_bps: 2}
+  - {id: MXN_BOND, name: Mexican government bonds,      asset_class: fixed_income, currency: MXN, exp_return: 0.078, vol: 0.075, yield: 0.080, liquid: false, market_weight: 0.010, cost_bps: 8}
+  - {id: MXN_EQ,   name: Mexican equities,              asset_class: equity,       currency: MXN, exp_return: 0.092, vol: 0.200, yield: 0.030, liquid: false, market_weight: 0.005, cost_bps: 15}
+  - {id: USD_CASH, name: US Treasury bills,             asset_class: cash,         currency: USD, exp_return: 0.036, vol: 0.010, yield: 0.036, liquid: true,  market_weight: 0.000, cost_bps: 2}
+  - {id: USD_BOND, name: US aggregate bonds,            asset_class: fixed_income, currency: USD, exp_return: 0.046, vol: 0.055, yield: 0.042, liquid: false, market_weight: 0.300, cost_bps: 5}
+  - {id: USD_EQ,   name: US equities,                   asset_class: equity,       currency: USD, exp_return: 0.062, vol: 0.160, yield: 0.014, liquid: false, market_weight: 0.380, cost_bps: 4}
+  - {id: DEV_EQ,   name: Developed ex-US equities,      asset_class: equity,       currency: EUR, exp_return: 0.066, vol: 0.170, yield: 0.030, liquid: false, market_weight: 0.150, cost_bps: 6}
+  - {id: EM_EQ,    name: Emerging-market equities,      asset_class: equity,       currency: USD, exp_return: 0.072, vol: 0.220, yield: 0.028, liquid: false, market_weight: 0.060, cost_bps: 12}
+  - {id: EUR_CASH, name: Euro money market,             asset_class: cash,         currency: EUR, exp_return: 0.021, vol: 0.008, yield: 0.021, liquid: true,  market_weight: 0.000, cost_bps: 2}
+  - {id: EUR_BOND, name: Euro government bonds,         asset_class: fixed_income, currency: EUR, exp_return: 0.029, vol: 0.050, yield: 0.029, liquid: false, market_weight: 0.070, cost_bps: 5}
+  - {id: GOLD,     name: Gold,                          asset_class: real_assets,  currency: USD, exp_return: 0.040, vol: 0.150, yield: 0.000, liquid: false, market_weight: 0.020, cost_bps: 10}
+  - {id: REIT,     name: Global real estate (REITs),    asset_class: real_assets,  currency: USD, exp_return: 0.058, vol: 0.190, yield: 0.038, liquid: false, market_weight: 0.020, cost_bps: 10}
+
+# drift: expected annual log change of the currency against USD (negative = weakens);
+#        set close to the inflation gap with the US (purchasing-power parity) so foreign assets do not get a free real return
+# rate: short-term interest rate, used for hedging carry
+# spot_usd: US dollars per unit today (illustrative), to convert goals set in another currency
+currencies:
+  USD: {drift: 0.000, vol: 0.00, rate: 0.036, spot_usd: 1.000}
+  EUR: {drift: 0.004, vol: 0.08, rate: 0.021, spot_usd: 1.150}
+  MXN: {drift: -0.013, vol: 0.12, rate: 0.068, spot_usd: 0.054}
+
+inflation:
+  USD: {mean: 0.025, vol: 0.012}
+  EUR: {mean: 0.021, vol: 0.010}
+  MXN: {mean: 0.038, vol: 0.012}
+
+correlations: cma_correlations.csv   # assets, FX:<ccy>, INF:<ccy>; built by scripts/make_correlations.py
+
+# Black-Litterman
+risk_aversion: 2.5     # delta in pi = rf + delta * Sigma * w_market
+tau: 0.05              # uncertainty of the prior relative to the covariance
+tail_df: 6             # Student-t degrees of freedom for scenarios (null = normal)
+
+# Views are on simple expected returns in the client's base currency.
+# confidence in (0, 1]: 1 means certain, values near 0 leave the prior unchanged.
+views:
+  - {label: EM equities beat US equities by 1.0% a year, weights: {EM_EQ: 1, USD_EQ: -1}, value: 0.010, confidence: 0.40}
+  - {label: Real estate trails US equities by 0.5% a year, weights: {REIT: 1, USD_EQ: -1}, value: -0.005, confidence: 0.30}

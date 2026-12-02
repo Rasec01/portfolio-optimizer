@@ -1,0 +1,86 @@
+# A fictional client, for demonstrating the workflow. All amounts in MXN unless a currency is given.
+# "real: true" amounts are in today's money and grow with inflation of their currency.
+client:
+  name: Ana Torres (fictional)
+  age: 48
+  retirement_age: 60
+  plan_to_age: 95
+  base_currency: MXN
+  income_stability: high          # high | medium | low
+
+# 1 = least risk-seeking answer, 5 = most
+risk_questionnaire:
+  investment_experience: 3
+  reaction_to_a_20pct_fall: 2     # 1 sell everything ... 5 buy more
+  return_versus_safety: 3
+  financial_knowledge: 4
+  behaviour_in_2020_crash: 3
+max_tolerable_one_year_loss: 0.18  # "a bad year should not cost me more than about 18%"
+
+accounts:
+  - {id: brokerage, type: taxable,      value: 6500000, cost_basis: 4800000}
+  - {id: ppr,       type: tax_deferred, value: 2800000, access_age: 65}   # personal retirement plan
+
+# Current holdings by asset, valued in MXN (must add up to the accounts)
+holdings:
+  MXN_CASH: 1400000
+  MXN_BOND: 900000
+  MXN_EQ: 2600000
+  USD_EQ: 2500000
+  USD_BOND: 600000
+  EM_EQ: 400000
+  DEV_EQ: 600000
+  GOLD: 300000
+
+cash_flows:
+  - {label: Savings from salary,             type: contribution, amount: 420000, real: true, start_age: 48, end_age: 59, account: brokerage}
+  - {label: Voluntary pension contributions, type: contribution, amount: 120000, real: true, start_age: 48, end_age: 59, account: ppr}
+  - {label: Public pension,                  type: income,       amount: 160000, real: true, start_age: 65, end_age: 95}
+  - {label: Daughter's university (US),      type: goal,         amount: 38000,  real: true, start_age: 53, end_age: 56, currency: USD}
+  - {label: Home renovation,                 type: goal,         amount: 700000, real: true, start_age: 55, end_age: 55}
+
+# Fixed nominal payments. While working they come out of salary (savings above are net of them);
+# after retirement the portfolio pays them.
+liabilities:
+  - {label: Mortgage, balance: 1400000, annual_payment: 216000, end_age: 62}
+
+retirement_spending:             # per year, today's MXN
+  essential: 480000
+  discretionary: 300000
+legacy_target: 2000000           # today's MXN, at age 95
+
+liquidity:
+  emergency_months: 6            # of essential spending, held in cash-like assets
+
+# Illustrative tax assumptions, not tax advice. Set them with the client's tax adviser.
+taxes:
+  income_tax_rate: 0.30          # on withdrawals from tax-deferred accounts
+  capital_gains_rate: 0.10       # on realised gains in taxable accounts
+  income_return_tax_rate: 0.15   # on dividends and interest in taxable accounts
+  realisation_rate: 0.15         # share of unrealised gains realised each year through rebalancing
+  withdrawal_order: [taxable, tax_deferred, tax_free]
+
+constraints:
+  exclude: [GOLD]                # client: "gold pays no income, I don't want it"
+  max_asset_weight: 0.30
+  min_base_currency_exposure: 0.40   # spending is in pesos
+  asset_class_bounds:
+    real_assets: [0.0, 0.10]
+  hedge: {USD_BOND: 1.0, EUR_BOND: 1.0}   # foreign bonds hedged to pesos
+  legal_regulatory: Mexican tax resident. PPR withdrawals before 65 lose their tax treatment, so the plan does not touch the PPR before 65.
+
+withdrawal_strategy: guardrails  # constant_real | fixed_percent | guardrails | life_expectancy
+
+rebalancing:
+  band_abs: 0.03                 # rebalance an asset when it drifts more than 3 points...
+  band_rel: 0.20                 # ...or 20% of its target, whichever is wider
+  method: to_target              # to_target | to_band
+  review: quarterly
+
+# Last 12 months, for the client report. Illustrative figures: replace with custodian data.
+review_period:
+  start: 2025-12-01
+  end: 2026-11-30
+  start_weights: {MXN_CASH: 0.16, MXN_BOND: 0.10, MXN_EQ: 0.26, USD_EQ: 0.28, USD_BOND: 0.07, EM_EQ: 0.04, DEV_EQ: 0.06, GOLD: 0.03}
+  local_returns: {MXN_CASH: 0.085, MXN_BOND: 0.100, MXN_EQ: 0.140, USD_CASH: 0.042, USD_BOND: 0.050, USD_EQ: 0.130, DEV_EQ: 0.110, EM_EQ: 0.160, EUR_BOND: 0.020, GOLD: 0.220, REIT: 0.060}
+  fx_change: {USD: -0.060, EUR: -0.030}   # change of each currency against the base currency
