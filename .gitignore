@@ -141,3 +141,7 @@ vite.config.ts.timestamp-*
 # Data and generated outputs
 data/
 outputs/
+
+# Python
+__pycache__/
+.pytest_cache/
